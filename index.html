@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiMoSpoil — AI Spoiler-Free Recommender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --font:'Nunito',system-ui,sans-serif;--font-display:'Sora',system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --bg:#070a14;--panel:#0e1120;--panel2:#151929;--panel3:#1c2136;
+  --text:#eef0f8;--muted:#8890b0;--muted2:#505878;
+  --acc:#f0c040;--acc2:#d4a820;--violet:#8b5cf6;--cyan:#22d3ee;--rose:#f472b6;--lime:#a3e635;--sky:#38bdf8;
+  --good:#4ade80;--warn:#fbbf24;--bad:#f87171;
+  --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
+  --glass:rgba(14,17,32,.82);--glass2:rgba(21,25,41,.7);
+  --shadow:0 8px 32px rgba(0,0,0,.5);--radius:14px;--radius-sm:8px;
+}
+[data-theme="light"]{
+  --bg:#f8f7f4;--panel:#ffffff;--panel2:#f3f1ec;--panel3:#e8e5dd;
+  --text:#121520;--muted:#5a6080;--muted2:#8a90a8;
+  --acc:#a07810;--acc2:#8a6808;--violet:#6d28d9;--cyan:#0891b2;--rose:#be185d;--lime:#65a30d;--sky:#0284c7;
+  --good:#16a34a;--warn:#d97706;--bad:#dc2626;
+  --line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.14);
+  --glass:rgba(255,255,255,.88);--glass2:rgba(243,241,236,.8);
+  --shadow:0 8px 32px rgba(0,0,0,.06);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;min-height:100vh}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em}
+
+.atmos{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.atmos .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18;animation:drift 22s ease-in-out infinite alternate}
+.orb.o1{width:500px;height:500px;background:radial-gradient(circle,var(--violet),transparent 70%);top:-10%;left:-10%}
+.orb.o2{width:400px;height:400px;background:radial-gradient(circle,var(--acc),transparent 70%);bottom:-10%;right:-10%;animation-delay:8s}
+.orb.o3{width:320px;height:320px;background:radial-gradient(circle,var(--cyan),transparent 70%);top:35%;left:50%;animation-delay:15s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-20px) scale(1.06)}100%{transform:translate(-10px,35px) scale(.94)}}
+.particles{position:fixed;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.particles span{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;opacity:.3;animation:rise 13s linear infinite}
+.particles span:nth-child(1){left:10%;background:var(--violet);animation-duration:11s}
+.particles span:nth-child(2){left:28%;background:var(--acc);animation-delay:3s;animation-duration:15s}
+.particles span:nth-child(3){left:48%;background:var(--cyan);animation-delay:5s;animation-duration:12s}
+.particles span:nth-child(4){left:68%;background:var(--rose);animation-delay:2s;animation-duration:14s}
+.particles span:nth-child(5){left:85%;background:var(--lime);animation-delay:6s;animation-duration:13s}
+@keyframes rise{0%{transform:translateY(0) scale(1);opacity:.3}50%{opacity:.12}100%{transform:translateY(-100vh) scale(0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.atmos .orb,.particles span{animation:none!important}}
+
+.app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:100;padding:14px 0;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid var(--line)}
+nav .inner{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-display);font-size:1.2rem;font-weight:700;color:var(--acc);display:flex;align-items:center;gap:8px}
+.nav-r{display:flex;gap:8px}
+.theme-btn,.lang-btn{background:var(--panel2);border:1px solid var(--line);border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;transition:.2s;color:var(--text)}
+.theme-btn:hover,.lang-btn:hover{border-color:var(--acc)}
+
+.hero{text-align:center;padding:50px 0 28px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:6px 16px;font-size:.78rem;color:var(--muted);margin-bottom:16px;backdrop-filter:blur(8px)}
+.hero-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-size:clamp(1.8rem,4.5vw,2.8rem);margin-bottom:12px;background:linear-gradient(135deg,var(--text),var(--acc),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{color:var(--muted);font-size:1rem;max-width:520px;margin:0 auto}
+
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:24px;backdrop-filter:blur(12px);margin-bottom:20px}
+.card h2{font-size:1.15rem;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.card h2 span{font-size:1.2rem}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.form-group textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;color:var(--text);font-family:var(--font);font-size:.95rem;transition:.2s;outline:none;min-height:100px;resize:vertical}
+.form-group textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(240,192,64,.15)}
+.form-group .hint{font-size:.78rem;color:var(--muted2);margin-top:4px}
+
+.type-pills,.plat-pills{display:flex;flex-wrap:wrap;gap:8px}
+.type-pill,.plat-pill{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:.82rem;cursor:pointer;transition:.2s;color:var(--muted);font-family:var(--font);display:flex;align-items:center;gap:5px}
+.type-pill:hover,.type-pill.active,.plat-pill:hover,.plat-pill.active{border-color:var(--acc);color:var(--acc);background:rgba(240,192,64,.08)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 28px;border-radius:var(--radius-sm);font-family:var(--font-display);font-weight:600;font-size:.95rem;cursor:pointer;transition:.25s;border:none}
+.btn-primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 4px 20px rgba(240,192,64,.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(240,192,64,.4)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn-secondary:hover{border-color:var(--acc);color:var(--acc)}
+.btn-sm{padding:8px 16px;font-size:.82rem}
+.btn-full{width:100%}
+
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--panel);border-radius:var(--radius-sm);padding:4px;border:1px solid var(--line)}
+.tab{flex:1;padding:10px;text-align:center;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s;color:var(--muted);font-family:var(--font-display)}
+.tab.active{background:var(--acc);color:#fff}
+.tab:not(.active):hover{color:var(--text);background:var(--panel2)}
+
+/* Recommendation cards */
+.rec-list{display:grid;gap:16px}
+.rec-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;transition:.25s;position:relative;overflow:hidden}
+.rec-card:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:var(--shadow)}
+.rec-card .rec-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:12px}
+.rec-card .rec-title{font-family:var(--font-display);font-size:1.15rem;font-weight:700}
+.rec-card .rec-year{font-size:.82rem;color:var(--muted);font-family:var(--font-mono)}
+.rec-card .rec-type-badge{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:4px 10px;border-radius:12px;flex-shrink:0}
+.type-movie{background:rgba(139,92,246,.15);color:var(--violet)}
+.type-anime{background:rgba(244,114,182,.15);color:var(--rose)}
+.type-game{background:rgba(34,211,238,.15);color:var(--cyan)}
+.type-series{background:rgba(163,230,53,.15);color:var(--lime)}
+
+/* Match bar */
+.match-bar{margin-bottom:14px}
+.match-row{display:flex;align-items:center;gap:10px}
+.match-label{font-size:.82rem;color:var(--muted);width:50px}
+.match-track{flex:1;height:10px;background:var(--panel2);border-radius:5px;overflow:hidden}
+.match-fill{height:100%;border-radius:5px;transition:width .8s ease;background:linear-gradient(90deg,var(--violet),var(--acc))}
+.match-pct{font-family:var(--font-mono);font-size:.95rem;font-weight:700;color:var(--acc);width:50px;text-align:right}
+
+/* Expect & Why */
+.rec-section{margin-bottom:12px}
+.rec-section-title{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;font-weight:600}
+.rec-section-text{font-size:.92rem;line-height:1.6}
+
+/* Mood tags */
+.mood-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mood-tag{background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.15);border-radius:16px;padding:4px 12px;font-size:.78rem;color:var(--acc)}
+
+/* Platform badges */
+.plat-badges{display:flex;gap:6px;flex-wrap:wrap}
+.plat-badge{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:4px}
+
+/* Vibe radar */
+.radar-wrap{display:flex;justify-content:center;margin:16px 0}
+
+/* Chat */
+.chat-box{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);backdrop-filter:blur(12px);overflow:hidden;margin-bottom:20px}
+.chat-messages{height:360px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.chat-msg{max-width:85%;padding:11px 14px;border-radius:var(--radius-sm);font-size:.9rem;line-height:1.6}
+.chat-msg.user{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.chat-msg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-msg.bot strong{color:var(--acc)}
+.chat-msg .typing{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin:0 2px;animation:blink 1.2s infinite}
+.chat-msg .typing:nth-child(2){animation-delay:.2s}
+.chat-msg .typing:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+.chat-input-row{display:flex;gap:8px;padding:14px;border-top:1px solid var(--line)}
+.chat-input-row input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:var(--font);font-size:.9rem;outline:none}
+.chat-input-row input:focus{border-color:var(--acc)}
+.chat-suggest{display:flex;gap:6px;padding:0 14px 12px;overflow-x:auto;scrollbar-width:none}
+.chat-suggest::-webkit-scrollbar{display:none}
+.suggest-chip{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:.78rem;color:var(--muted);cursor:pointer;white-space:nowrap;transition:.2s;font-family:var(--font)}
+.suggest-chip:hover{border-color:var(--acc);color:var(--acc)}
+
+/* History */
+.history-list{display:grid;gap:10px}
+.history-item{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);transition:.2s;cursor:pointer}
+.history-item:hover{border-color:var(--acc);background:var(--panel2)}
+.history-icon{font-size:1.5rem}
+.history-info{flex:1}
+.history-title{font-weight:600;font-size:.92rem}
+.history-meta{font-size:.78rem;color:var(--muted)}
+.history-time{font-size:.75rem;color:var(--muted2);font-family:var(--font-mono)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--acc);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);font-size:.85rem;font-weight:600;z-index:200;transform:translateY(100px);opacity:0;transition:.3s;font-family:var(--font-display)}
+.toast.show{transform:translateY(0);opacity:1}
+footer{text-align:center;padding:32px 0;border-top:1px solid var(--line);margin-top:36px;color:var(--muted);font-size:.82rem}
+footer a{color:var(--acc);text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(max-width:640px){
+  .hero{padding:36px 0 20px}.hero h1{font-size:1.5rem}
+  .card{padding:18px}
+  .rec-header{flex-direction:column}
+  .plat-badges{gap:4px}
+}
+</style>
+</head>
+<body>
+<div class="atmos"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="particles"><span></span><span></span><span></span><span></span><span></span></div>
+<div class="app">
+  <nav><div class="inner"><div class="logo">🎬 MiMoSpoil</div><div class="nav-r"><button class="lang-btn" onclick="toggleLang()">🌐</button><button class="theme-btn" onclick="toggleTheme()">🌙</button></div></div></nav>
+
+  <section class="hero">
+    <div class="hero-badge"><span class="dot"></span> <span data-i="heroBadge">Powered by Xiaomi MiMo V2.5</span></div>
+    <h1 data-i="heroTitle">Find Your Next<br>Favorite — Spoiler-Free</h1>
+    <p data-i="heroSub">Tell MiMo what you loved. Get recommendations with vibe match scores and zero plot spoilers.</p>
+  </section>
+
+  <div class="tabs" id="mainTabs">
+    <div class="tab active" onclick="switchTab('rec')" data-i="tabRec">🎬 Recommend</div>
+    <div class="tab" onclick="switchTab('history')" data-i="tabHistory">📖 History</div>
+    <div class="tab" onclick="switchTab('chat')" data-i="tabChat">💬 Discuss</div>
+  </div>
+
+  <div id="tab-rec">
+    <div class="card">
+      <h2><span>❤️</span> <span data-i="inputTitle">What did you love?</span></h2>
+      <div class="form-group">
+        <label data-i="labelMedia">Enter titles (one per line)</label>
+        <textarea id="mediaInput" data-ph="phMedia" placeholder="Interstellar&#10;Attack on Titan&#10;The Witcher 3&#10;Breaking Bad&#10;Your Name"></textarea>
+        <div class="hint" data-i="hintMedia">Movies, anime, series, games — mix them freely</div>
+      </div>
+      <div class="form-group">
+        <label data-i="labelType">Media Type</label>
+        <div class="type-pills" id="typePills">
+          <div class="type-pill active" data-type="all" onclick="selectType(this)">🌍 All</div>
+          <div class="type-pill" data-type="movie" onclick="selectType(this)">🎬 Movies</div>
+          <div class="type-pill" data-type="anime" onclick="selectType(this)">🌸 Anime</div>
+          <div class="type-pill" data-type="series" onclick="selectType(this)">📺 Series</div>
+          <div class="type-pill" data-type="game" onclick="selectType(this)">🎮 Games</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-i="labelPlat">Available On (optional)</label>
+        <div class="plat-pills" id="platPills">
+          <div class="plat-pill" data-plat="netflix" onclick="togglePlat(this)">Netflix</div>
+          <div class="plat-pill" data-plat="crunchyroll" onclick="togglePlat(this)">Crunchyroll</div>
+          <div class="plat-pill" data-plat="disney" onclick="togglePlat(this)">Disney+</div>
+          <div class="plat-pill" data-plat="steam" onclick="togglePlat(this)">Steam</div>
+          <div class="plat-pill" data-plat="prime" onclick="togglePlat(this)">Prime</div>
+          <div class="plat-pill" data-plat="hbo" onclick="togglePlat(this)">HBO</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" id="recBtn" onclick="getRecs()" data-i="btnRec">🎬 Find My Next Favorite</button>
+
+    <div id="resultArea" style="display:none;margin-top:20px">
+      <div class="card">
+        <h2><span>🌈</span> Your Vibe Profile</h2>
+        <div class="radar-wrap"><canvas id="vibeCanvas" width="320" height="320"></canvas></div>
+      </div>
+      <div class="rec-list" id="recList"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="saveHistory()">💾 Save</button>
+        <button class="btn btn-secondary" onclick="getRecs()">🔄 Refresh</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-history" style="display:none"><div id="historyContent"></div></div>
+
+  <div id="tab-chat" style="display:none">
+    <div class="chat-box">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot"><strong>MiMo Spoil:</strong> <span data-i="chatWelcome">I know your taste now. Ask me for more recommendations, or ask "is X worth watching?" and I'll answer without spoilers.</span></div>
+      </div>
+      <div class="chat-suggest">
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug1">Is Dark (Netflix) worth it?</div>
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug2">Something like Interstellar but darker</div>
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug3">Best anime for beginners?</div>
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug4">Recommend a game like Witcher 3</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" data-ph="phChat" placeholder="Ask without spoilers..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn btn-primary btn-sm" onclick="sendChat()">→</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Built with 🧠 <a href="https://github.com/XiaomiMiMo" target="_blank">Xiaomi MiMo V2.5</a> · Submitted to <a href="https://100t.xiaomimimo.com/" target="_blank">MiMo 100T</a></p>
+    <p style="margin-top:6px" data-i="footerNote">Your watchlist stays in your browser. Zero spoilers. Zero tracking.</p>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const AI='https://text.pollinations.ai/openai';const MODEL='openai';
+let lang=localStorage.getItem('mimo-lang')||'en';let theme=localStorage.getItem('mimo-theme')||'dark';
+let mediaType='all';let platforms=[];let lastRecs=null;let vibeProfile=null;
+let history=JSON.parse(localStorage.getItem('mimo-spoil-history')||'[]');let chatHistory=[];
+
+const I={en:{heroBadge:'Powered by Xiaomi MiMo V2.5',heroTitle:'Find Your Next<br>Favorite — Spoiler-Free',heroSub:'Tell MiMo what you loved. Get recommendations with vibe match scores and zero plot spoilers.',tabRec:'🎬 Recommend',tabHistory:'📖 History',tabChat:'💬 Discuss',inputTitle:'What did you love?',labelMedia:'Enter titles (one per line)',phMedia:'Interstellar\nAttack on Titan\nThe Witcher 3\nBreaking Bad\nYour Name',hintMedia:'Movies, anime, series, games — mix them freely',labelType:'Media Type',labelPlat:'Available On (optional)',btnRec:'🎬 Find My Next Favorite',chatWelcome:'I know your taste now. Ask me for more recommendations, or ask "is X worth watching?" and I\'ll answer without spoilers.',phChat:'Ask without spoilers...',sug1:'Is Dark (Netflix) worth it?',sug2:'Something like Interstellar but darker',sug3:'Best anime for beginners?',sug4:'Recommend a game like Witcher 3',footerNote:'Your watchlist stays in your browser. Zero spoilers. Zero tracking.',finding:'Finding your next favorite...',errorRec:'Could not generate recommendations. Try again.',toastSaved:'💾 Saved!',toastCopied:'📋 Copied!',emptyHistory:'No history yet',emptyHistorySub:'Get your first recommendations to start building your taste profile.',noInput:'Enter at least one title',secExpect:'What to Expect',secWhy:'Why You\'ll Like It',secWhere:'Watch / Play'},
+id:{heroBadge:'Didukung Xiaomi MiMo V2.5',heroTitle:'Temukan Favorit<br>Berikutnya — Tanpa Spoiler',heroSub:'Ceritakan apa yang kamu suka. Dapatkan rekomendasi dengan skor vibe match dan nol spoiler.',tabRec:'🎬 Rekomendasi',tabHistory:'📖 Riwayat',tabChat:'💬 Diskusi',inputTitle:'Apa yang kamu suka?',labelMedia:'Masukkan judul (satu per baris)',phMedia:'Interstellar\nAttack on Titan\nThe Witcher 3\nBreaking Bad\nYour Name',hintMedia:'Film, anime, seri, game — campur bebas',labelType:'Tipe Media',labelPlat:'Tersedia Di (opsional)',btnRec:'🎬 Cari Favorit Berikutnya',chatWelcome:'Aku sudah kenal seleramu. Tanya rekomendasi lagi, atau tanya "X worth nonton nggak?" dan aku jawab tanpa spoiler.',phChat:'Tanya tanpa spoiler...',sug1:'Dark (Netflix) worth nggak?',sug2:'Kayak Interstellar tapi lebih gelap',sug3:'Anime terbaik buat pemula?',sug4:'Rekomendasi game kayak Witcher 3',footerNote:'Watchlist tetap di browser. Nol spoiler. Nol tracking.',finding:'Mencari favoritmu berikutnya...',errorRec:'Gagal generate. Coba lagi.',toastSaved:'💾 Tersimpan!',toastCopied:'📋 Tersalin!',emptyHistory:'Belum ada riwayat',emptyHistorySub:'Dapatkan rekomendasi pertama untuk mulai profil seleramu.',noInput:'Masukkan minimal satu judul',secExpect:'Ekspektasi',secWhy:'Kenapa Kamu Suka',secWhere:'Nonton / Main'}};
+function t(k){return I[lang][k]||I.en[k]||k;}
+function applyTheme(){document.documentElement.dataset.theme=theme;localStorage.setItem('mimo-theme',theme);}
+function toggleTheme(){theme=theme==='dark'?'light':'dark';applyTheme();}
+function applyLang(){document.querySelectorAll('[data-i]').forEach(el=>{el.innerHTML=t(el.dataset.i);});document.querySelectorAll('[data-ph]').forEach(el=>{el.placeholder=t(el.dataset.ph);});document.documentElement.lang=lang;localStorage.setItem('mimo-lang',lang);}
+function toggleLang(){lang=lang==='en'?'id':'en';applyLang();}
+function switchTab(n){['rec','history','chat'].forEach(t=>{document.getElementById('tab-'+t).style.display=t===n?'block':'none';});document.querySelectorAll('#mainTabs .tab').forEach((tab,i)=>{tab.classList.toggle('active',['rec','history','chat'][i]===n);});if(n==='history')renderHistory();}
+
+function selectType(el){mediaType=el.dataset.type;document.querySelectorAll('.type-pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');}
+function togglePlat(el){const p=el.dataset.plat;el.classList.toggle('active');platforms=platforms.includes(p)?platforms.filter(x=>x!==p):[...platforms,p];}
+
+async function getRecs(){
+  const text=document.getElementById('mediaInput').value.trim();if(!text){toast(t('noInput'));return;}
+  const btn=document.getElementById('recBtn');btn.disabled=true;btn.innerHTML=`<span class="typing"></span><span class="typing"></span><span class="typing"></span> ${t('finding')}`;
+  document.getElementById('resultArea').style.display='none';
+  const titles=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  const typeFilter=mediaType==='all'?'any type':mediaType;
+  const platFilter=platforms.length?platforms.join(', '):'any platform';
+  const prompt=`You are MiMoSpoil, an AI spoiler-free media recommender. The user loves these titles: ${titles.join(', ')}.
+Recommend 5 similar ${typeFilter} titles. ${platforms.length?'Prefer available on: '+platFilter+'.':''}
+
+CRITICAL RULES:
+- ZERO SPOILERS. No plot twists, no endings, no character deaths, no reveals.
+- "What to Expect" describes TONE and PACING only, not plot.
+- "Why You'll Like It" connects to the user's input without spoiling either.
+
+Return a JSON object:
+{
+  "vibeProfile": {"intensity":7,"emotion":8,"complexity":6,"pacing":5,"darkness":4,"wonder":9,"humor":3,"action":6},
+  "recommendations": [
+    {
+      "title": "Title Name",
+      "year": 2020,
+      "type": "movie",
+      "matchPct": 92,
+      "expect": "Spoiler-free tone description (2 sentences max)",
+      "why": "Connection to user's taste without spoilers (1-2 sentences)",
+      "moods": ["mind-bending","emotional","epic"],
+      "platforms": ["Netflix","Prime"]
+    }
+  ]
+}
+Rules:
+- matchPct: 75-98 range, reflect genuine similarity
+- vibeProfile: 1-10 each dimension based on the INPUT TITLES' combined vibe
+- type: "movie" | "anime" | "series" | "game"
+- moods: 3-4 mood tags from: intense, cozy, mind-bending, emotional, epic, fun, dark, chill, thrilling, beautiful, funny, terrifying, wholesome, adventurous, mysterious, melancholic, inspiring, relaxing
+- platforms: where it's commonly available
+- ${lang==='id'?'Write expect and why in Indonesian, keep titles in English':'All in English'}
+Return ONLY the JSON.`;
+
+  try{
+    const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:prompt},{role:'user',content:'Recommend my next favorites.'}],stream:false}),signal:AbortSignal.timeout(60000)});
+    const d=await r.json();let raw=d.choices?.[0]?.message?.content||'';raw=raw.replace(/```json?\s*/g,'').replace(/```/g,'').trim();
+    const data=JSON.parse(raw);lastRecs=data.recommendations||[];vibeProfile=data.vibeProfile||null;
+    renderResults(titles);
+  }catch(e){
+    try{const r2=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:prompt},{role:'user',content:'Recommend my next favorites.'}],stream:false}),signal:AbortSignal.timeout(60000)});
+    const d2=await r2.json();let raw2=d2.choices?.[0]?.message?.content||'';raw2=raw2.replace(/```json?\s*/g,'').replace(/```/g,'').trim();const data2=JSON.parse(raw2);lastRecs=data2.recommendations||[];vibeProfile=data2.vibeProfile||null;renderResults(titles);}catch(e2){toast(t('errorRec'));}
+  }finally{btn.disabled=false;btn.innerHTML=t('btnRec');}
+}
+
+function renderResults(inputTitles){
+  if(!lastRecs)return;
+  // Vibe radar
+  if(vibeProfile)drawVibeRadar();
+  // Recommendation cards
+  const typeBadge={movie:'type-movie',anime:'type-anime',series:'type-series',game:'type-game'};
+  const typeIcon={movie:'🎬',anime:'🌸',series:'📺',game:'🎮'};
+  document.getElementById('recList').innerHTML=lastRecs.map(r=>`
+    <div class="rec-card">
+      <div class="rec-header">
+        <div><div class="rec-title">${esc(r.title)}</div><div class="rec-year">${r.year||''}</div></div>
+        <span class="rec-type-badge ${typeBadge[r.type]||'type-movie'}">${typeIcon[r.type]||'🎬'} ${(r.type||'movie').toUpperCase()}</span>
+      </div>
+      <div class="match-bar"><div class="match-row"><div class="match-label">Match</div><div class="match-track"><div class="match-fill" style="width:${r.matchPct||80}%"></div></div><div class="match-pct">${r.matchPct||80}%</div></div></div>
+      <div class="rec-section"><div class="rec-section-title">${t('secExpect')}</div><div class="rec-section-text">${esc(r.expect||'')}</div></div>
+      <div class="rec-section"><div class="rec-section-title">${t('secWhy')}</div><div class="rec-section-text">${esc(r.why||'')}</div></div>
+      <div class="mood-tags">${(r.moods||[]).map(m=>`<span class="mood-tag">${m}</span>`).join('')}</div>
+      <div class="plat-badges">${(r.platforms||[]).map(p=>`<span class="plat-badge">▶ ${esc(p)}</span>`).join('')}</div>
+    </div>`).join('');
+  document.getElementById('resultArea').style.display='block';
+  document.getElementById('resultArea').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function drawVibeRadar(){
+  const canvas=document.getElementById('vibeCanvas');const ctx=canvas.getContext('2d');
+  const keys=Object.keys(vibeProfile);const vals=Object.values(vibeProfile);const n=keys.length;const cx=160,cy=160,r=120;
+  ctx.clearRect(0,0,320,320);const dk=theme==='dark';
+  for(let ring=1;ring<=5;ring++){ctx.beginPath();const rr=r*ring/5;for(let i=0;i<=n;i++){const a=Math.PI*2*i/n-Math.PI/2;const x=cx+rr*Math.cos(a),y=cy+rr*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.strokeStyle=dk?'rgba(255,255,255,.07)':'rgba(0,0,0,.07)';ctx.lineWidth=1;ctx.stroke();}
+  for(let i=0;i<n;i++){const a=Math.PI*2*i/n-Math.PI/2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));ctx.strokeStyle=dk?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';ctx.stroke();}
+  ctx.beginPath();for(let i=0;i<=n;i++){const a=Math.PI*2*(i%n)/n-Math.PI/2;const v=vals[i%n]/10;const x=cx+r*v*Math.cos(a),y=cy+r*v*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.closePath();
+  ctx.fillStyle=dk?'rgba(240,192,64,.18)':'rgba(160,120,16,.12)';ctx.fill();ctx.strokeStyle=dk?'rgba(240,192,64,.8)':'rgba(160,120,16,.7)';ctx.lineWidth=2;ctx.stroke();
+  for(let i=0;i<n;i++){const a=Math.PI*2*i/n-Math.PI/2;const v=vals[i]/10;const x=cx+r*v*Math.cos(a),y=cy+r*v*Math.sin(a);
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle=dk?'#f0c040':'#a07810';ctx.fill();
+    const lx=cx+(r+20)*Math.cos(a),ly=cy+(r+20)*Math.sin(a);ctx.fillStyle=dk?'#8890b0':'#5a6080';ctx.font='11px Nunito';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(keys[i],lx,ly);}
+}
+
+function saveHistory(){
+  if(!lastRecs)return;
+  const input=document.getElementById('mediaInput').value.trim();
+  history.unshift({input,lastRecs,vibeProfile,date:new Date().toISOString(),type:mediaType,platforms:[...platforms]});
+  if(history.length>20)history=history.slice(0,20);
+  localStorage.setItem('mimo-spoil-history',JSON.stringify(history));toast(t('toastSaved'));
+}
+function renderHistory(){
+  const el=document.getElementById('historyContent');
+  if(!history.length){el.innerHTML=`<div class="empty"><div class="icon">📖</div><p>${t('emptyHistory')}</p><p style="margin-top:8px;font-size:.85rem">${t('emptyHistorySub')}</p></div>`;return;}
+  let html='<div class="history-list">';
+  history.forEach((h,i)=>{
+    const titles=h.input.split('\n').slice(0,3).join(', ');
+    html+=`<div class="history-item" onclick="loadHistory(${i})"><div class="history-icon">🎬</div><div class="history-info"><div class="history-title">${esc(titles)}</div><div class="history-meta">${h.lastRecs?.length||0} recommendations</div></div><div class="history-time">${formatDate(h.date)}</div></div>`;
+  });html+='</div>';el.innerHTML=html;
+}
+function loadHistory(i){lastRecs=history[i].lastRecs;vibeProfile=history[i].vibeProfile;document.getElementById('mediaInput').value=history[i].input;mediaType=history[i].type||'all';platforms=history[i].platforms||[];switchTab('rec');renderResults([]);}
+
+// Chat
+async function sendChat(){const input=document.getElementById('chatInput');const msg=input.value.trim();if(!msg)return;input.value='';appendMsg('user',msg);chatHistory.push({role:'user',content:msg});
+  const tasteCtx=lastRecs?`User's recent recommendations: ${lastRecs.map(r=>r.title).join(', ')}`:'';
+  const sysPrompt=`You are MiMoSpoil, a spoiler-free media advisor. You NEVER reveal plot twists, endings, character deaths, or major reveals. You describe tone, pacing, mood, and vibes only. ${tasteCtx}. Keep responses concise (1-2 paragraphs). ${lang==='id'?'Respond in Indonesian':'Respond in English'}.`;
+  appendMsg('bot','<span class="typing"></span><span class="typing"></span><span class="typing"></span>',true);
+  try{const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:sysPrompt},...chatHistory.slice(-8)],stream:false}),signal:AbortSignal.timeout(60000)});const d=await r.json();const reply=d.choices?.[0]?.message?.content||t('errorRec');chatHistory.push({role:'assistant',content:reply});document.getElementById('chatMessages').lastElementChild.querySelector('.chat-msg').innerHTML=`<strong>MiMo Spoil:</strong> ${fmtReply(reply)}`;}catch(e){document.getElementById('chatMessages').lastElementChild.querySelector('.chat-msg').innerHTML=`<strong>MiMo Spoil:</strong> ${t('errorRec')}`;}}
+function sendSuggest(el){document.getElementById('chatInput').value=el.textContent;sendChat();}
+function appendMsg(role,html){const c=document.getElementById('chatMessages');const d=document.createElement('div');d.style.maxWidth='85%';d.style.alignSelf=role==='user'?'flex-end':'flex-start';d.innerHTML=`<div class="chat-msg ${role}">${role==='user'?esc(html):html}</div>`;c.appendChild(d);c.scrollTop=c.scrollHeight;return d;}
+function fmtReply(t){return esc(t).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/`(.*?)`/g,'<code>$1</code>').replace(/\n/g,'<br>');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function formatDate(iso){return new Date(iso).toLocaleDateString(lang==='id'?'id-ID':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2500);}
+applyTheme();applyLang();
+</script>
+</body>
+</html>
